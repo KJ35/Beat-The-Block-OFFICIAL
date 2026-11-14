@@ -1,10 +1,12 @@
 package src.main;
 
+import javax.swing.SwingUtilities;
 
+public final class Main {
+    private Main() {
+    }
 
-public class main{
-    //This startes the game
     public static void main(String[] args) {
-        Game game = new Game();
+        SwingUtilities.invokeLater(Game::new);
     }
 }

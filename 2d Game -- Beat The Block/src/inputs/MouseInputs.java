@@ -8,7 +8,7 @@ import src.main.GamePanel;
 
 public class MouseInputs implements MouseListener, MouseMotionListener {
 
-    private GamePanel gamePanel;
+    private final GamePanel gamePanel;
 
     public MouseInputs(GamePanel gamePanel) {
         this.gamePanel = gamePanel;
@@ -16,49 +16,39 @@ public class MouseInputs implements MouseListener, MouseMotionListener {
 
     @Override
     public void mouseClicked(MouseEvent e) {
-        if(e.getButton() == MouseEvent.BUTTON1){
-            gamePanel.getGame().getPlayer().setAttacking(true);
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            gamePanel.getGame().handleMouseClick(e.getX(), e.getY());
         }
     }
 
     @Override
     public void mousePressed(MouseEvent e) {
-        // System.out.println("Mouse pressed");
-
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            gamePanel.getGame().handleMousePressed(e.getX(), e.getY());
+        }
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
-        // System.out.println("Mouse Release");
-
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            gamePanel.getGame().handleMouseReleased();
+        }
     }
 
     @Override
     public void mouseEntered(MouseEvent e) {
-        // TODO Auto-generated method stub
-        // throw new UnsupportedOperationException("Unimplemented method
-        // 'mouseEntered'");
     }
 
     @Override
     public void mouseExited(MouseEvent e) {
-        // TODO Auto-generated method stub
-        // throw new UnsupportedOperationException("Unimplemented method
-        // 'mouseExited'");
     }
 
     @Override
     public void mouseDragged(MouseEvent e) {
-        // TODO Auto-generated method stub
-        // throw new UnsupportedOperationException("Unimplemented method
-        // 'mouseDragged'");
+        gamePanel.getGame().handleMouseDragged(e.getX());
     }
 
     @Override
     public void mouseMoved(MouseEvent e) {
-        // TODO Auto-generated method stub
-        // System.out.println("mouse moved");
-        // gamePanel.setRectPos(e.getX(), e.getY());
     }
-
 }

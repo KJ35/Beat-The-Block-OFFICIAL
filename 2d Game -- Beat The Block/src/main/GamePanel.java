@@ -8,28 +8,28 @@ import src.inputs.KeyboardInputs;
 import src.inputs.MouseInputs;
 
 public class GamePanel extends JPanel {
-    private MouseInputs mouseInputs;
-    private Game game;
+    private static final int PANEL_WIDTH = 2000;
+    private static final int PANEL_HEIGHT = 1044;
+
+    private final Game game;
+
     public GamePanel(Game game) {
-        mouseInputs = new MouseInputs(this);
         this.game = game;
-        setPanelSize();
+        setFocusable(true);
         addKeyListener(new KeyboardInputs(this));
+        MouseInputs mouseInputs = new MouseInputs(this);
         addMouseListener(mouseInputs);
         addMouseMotionListener(mouseInputs);
-
+        setPreferredSize(new Dimension(PANEL_WIDTH, PANEL_HEIGHT));
     }
 
-    private void setPanelSize() {
-        Dimension size = new Dimension(750, 500);
-        setPreferredSize(size);
-    }
-    
-    public void paintComponent(Graphics g) {
+    @Override
+    protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         game.render(g);
     }
-    public Game getGame(){
+
+    public Game getGame() {
         return game;
     }
 }

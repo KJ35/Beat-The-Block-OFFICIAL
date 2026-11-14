@@ -1,20 +1,29 @@
 package src.utilz;
 
-public class constants {
-    public static class Directions{
+public final class Constants {
+    private Constants() {
+    }
+
+    public static final class Directions {
         public static final int LEFT = 0;
         public static final int UP = 1;
         public static final int RIGHT = 2;
         public static final int DOWN = 3;
-        
+
+        private Directions() {
+        }
     }
-    public static class PlayerConstants{
+
+    public static final class PlayerAnimation {
         public static final int IDLE = 0;
         public static final int RUNNING = 1;
         public static final int ATTACK_1 = 2;
 
-        public static int GetSpriteAmount(int player_action){
-            switch(player_action){
+        private PlayerAnimation() {
+        }
+
+        public static int spriteAmount(int action) {
+            switch (action) {
                 case RUNNING:
                 case IDLE:
                     return 13;
@@ -25,13 +34,17 @@ public class constants {
             }
         }
     }
-    public static class EnemyOneConstants{
+
+    public static final class EnemyAnimation {
         public static final int IDLE = 0;
         public static final int RUNNING = 1;
         public static final int ATTACK_1 = 2;
 
-        public static int GetSpriteAmount(int player_action){
-            switch(player_action){
+        private EnemyAnimation() {
+        }
+
+        public static int spriteAmount(int action) {
+            switch (action) {
                 case RUNNING:
                     return 13;
                 case IDLE:

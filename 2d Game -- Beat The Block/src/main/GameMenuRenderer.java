@@ -1,4 +1,4 @@
-package src.main;
+package main;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -9,11 +9,14 @@ import java.util.Locale;
 
 final class GameMenuRenderer {
     enum Screen {
-        TITLE, SETTINGS, CREDITS, PLAYING
+        TITLE, SETTINGS, CREDITS, PLAYING, LEVEL_COMPLETE, GAME_OVER
     }
 
     private static final int SLIDER_X = 760;
     private static final int SLIDER_WIDTH = 480;
+    private static final int MUSIC_SLIDER_Y = 330;
+    private static final int SFX_SLIDER_Y = 410;
+    private static final int BINDING_ROW_START_Y = 590;
     private static final int FPS_BUTTON_WIDTH = 120;
     private static final int FPS_BUTTON_GAP = 15;
     private static final int BINDING_BUTTON_X = 1140;
@@ -44,6 +47,48 @@ final class GameMenuRenderer {
         }
     }
 
+    void renderHud(Graphics graphics, int panelWidth, int panelHeight, int wave, int score) {
+        int boxWidth = 340;
+        int boxHeight = 58;
+        int boxX = Math.max(12, panelWidth - boxWidth - 20);
+        int boxY = Math.max(12, panelHeight - boxHeight - 20);
+        drawPanel(graphics, boxX, boxY, boxWidth, boxHeight);
+
+        String text = "Wave " + wave + "   Score: " + score;
+        graphics.setFont(LABEL_FONT);
+        FontMetrics metrics = graphics.getFontMetrics();
+        int textX = boxX + (boxWidth - metrics.stringWidth(text)) / 2;
+        int textY = boxY + (boxHeight - metrics.getHeight()) / 2 + metrics.getAscent();
+        graphics.setColor(Color.WHITE);
+        graphics.drawString(text, textX, textY);
+    }
+
+    void renderLevelComplete(Graphics graphics, int panelWidth, int panelHeight, int score) {
+        int panelX = (panelWidth - 760) / 2;
+        int panelY = (panelHeight - 340) / 2;
+        drawPanel(graphics, panelX, panelY, 760, 340);
+        drawCenteredText(graphics, panelWidth, "LEVEL COMPLETE", panelY + 100, PAGE_TITLE_FONT);
+        drawCenteredText(graphics, panelWidth, "Final score: " + score, panelY + 185, LABEL_FONT);
+        drawCenteredText(graphics, panelWidth, "Press ENTER to play again", panelY + 255, LABEL_FONT);
+    }
+
+    void renderGameOver(Graphics graphics, int panelWidth, int panelHeight, int score) {
+        int panelX = (panelWidth - 760) / 2;
+        int panelY = (panelHeight - 340) / 2;
+        drawPanel(graphics, panelX, panelY, 760, 340);
+        drawCenteredText(graphics, panelWidth, "GAME OVER", panelY + 100, PAGE_TITLE_FONT);
+        drawCenteredText(graphics, panelWidth, "Final score: " + score, panelY + 185, LABEL_FONT);
+        drawCenteredText(graphics, panelWidth, "Press ENTER to play again", panelY + 255, LABEL_FONT);
+    }
+
+    void renderFightAnnouncement(Graphics graphics, int panelWidth, int panelHeight, int wave) {
+        int panelX = (panelWidth - 620) / 2;
+        int panelY = (panelHeight - 210) / 2;
+        drawPanel(graphics, panelX, panelY, 620, 210);
+        drawCenteredText(graphics, panelWidth, "WAVE " + wave, panelY + 75, LABEL_FONT);
+        drawCenteredText(graphics, panelWidth, "FIGHT!", panelY + 155, PAGE_TITLE_FONT);
+    }
+
     boolean isStartButtonAt(int x, int y) {
         return inside(x, y, 825, 405, 350, 68);
     }
@@ -61,8 +106,11 @@ final class GameMenuRenderer {
     }
 
     boolean isVolumeSliderAt(int x, int y) {
-        return x >= SLIDER_X - 12 && x <= SLIDER_X + SLIDER_WIDTH + 12
-                && y >= 318 && y <= 352;
+        return isSliderAt(x, y, MUSIC_SLIDER_Y);
+    }
+
+    boolean isSfxVolumeSliderAt(int x, int y) {
+        return isSliderAt(x, y, SFX_SLIDER_Y);
     }
 
     int volumeAt(int x) {
@@ -74,7 +122,7 @@ final class GameMenuRenderer {
         int startX = frameRateStartX(panelWidth);
         for (int i = 0; i < FRAME_RATE_OPTIONS.length; i++) {
             int buttonX = startX + i * (FPS_BUTTON_WIDTH + FPS_BUTTON_GAP);
-            if (inside(x, y, buttonX, 415, FPS_BUTTON_WIDTH, 52)) {
+            if (inside(x, y, buttonX, 495, FPS_BUTTON_WIDTH, 52)) {
                 return FRAME_RATE_OPTIONS[i];
             }
         }
@@ -98,7 +146,12 @@ final class GameMenuRenderer {
     }
 
     private int bindingRowY(int index) {
-        return 535 + index * 60;
+        return BINDING_ROW_START_Y + index * 55;
+    }
+
+    private boolean isSliderAt(int x, int y, int sliderY) {
+        return x >= SLIDER_X - 12 && x <= SLIDER_X + SLIDER_WIDTH + 12
+                && y >= sliderY - 12 && y <= sliderY + 22;
     }
 
     private boolean inside(int x, int y, int boxX, int boxY, int width, int height) {
@@ -123,24 +176,26 @@ final class GameMenuRenderer {
         drawCenteredText(graphics, panelWidth, "SETTINGS", 195, PAGE_TITLE_FONT);
 
         drawLabel(graphics, "Music volume: " + settings.getMusicVolume() + "%", 650, 290);
-        drawSlider(graphics, settings.getMusicVolume());
+        drawSlider(graphics, settings.getMusicVolume(), MUSIC_SLIDER_Y);
+        drawLabel(graphics, "SFX volume: " + settings.getSfxVolume() + "%", 650, 370);
+        drawSlider(graphics, settings.getSfxVolume(), SFX_SLIDER_Y);
         if (!volumeControlAvailable) {
-            drawLabel(graphics, "Volume control is unavailable on this audio device.", 650, 380);
+            drawLabel(graphics, "Music volume control is unavailable on this audio device.", 650, 450);
         }
 
-        drawLabel(graphics, "Frame rate", 650, 405);
+        drawLabel(graphics, "Frame rate", 650, 485);
         int fpsStartX = frameRateStartX(panelWidth);
         for (int i = 0; i < FRAME_RATE_OPTIONS.length; i++) {
             int fps = FRAME_RATE_OPTIONS[i];
             int buttonX = fpsStartX + i * (FPS_BUTTON_WIDTH + FPS_BUTTON_GAP);
-            drawButton(graphics, fps + " FPS", buttonX, 415, FPS_BUTTON_WIDTH, 52,
+            drawButton(graphics, fps + " FPS", buttonX, 495, FPS_BUTTON_WIDTH, 52,
                     settings.getTargetFps() == fps);
         }
 
         String bindingInstructions = pendingBinding == null
                 ? "Movement keys (click a key to rebind):"
                 : "Press a key for " + actionName(pendingBinding) + " (Esc cancels)";
-        drawLabel(graphics, bindingInstructions, 650, 515);
+        drawLabel(graphics, bindingInstructions, 650, 575);
         GameSettings.Action[] actions = GameSettings.Action.values();
         for (int i = 0; i < actions.length; i++) {
             int rowY = bindingRowY(i);
@@ -195,8 +250,7 @@ final class GameMenuRenderer {
         graphics.drawString(text, textX, textY);
     }
 
-    private void drawSlider(Graphics graphics, int volume) {
-        int sliderY = 330;
+    private void drawSlider(Graphics graphics, int volume, int sliderY) {
         int fillWidth = SLIDER_WIDTH * volume / 100;
         graphics.setColor(new Color(110, 115, 125));
         graphics.fillRoundRect(SLIDER_X, sliderY, SLIDER_WIDTH, 14, 14, 14);
@@ -215,3 +269,4 @@ final class GameMenuRenderer {
         graphics.drawString(text, x, y);
     }
 }
+

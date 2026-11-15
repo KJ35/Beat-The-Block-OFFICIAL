@@ -1,10 +1,10 @@
-package src.inputs;
+package inputs;
 
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 
-import src.main.GamePanel;
+import main.GamePanel;
 
 public class MouseInputs implements MouseListener, MouseMotionListener {
 

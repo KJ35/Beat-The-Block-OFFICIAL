@@ -3,6 +3,34 @@
     "configurations": [
         {
             "type": "java",
+            "name": "TestRunner2",
+            "request": "launch",
+            "mainClass": "main.TestRunner2",
+            "projectName": "beat-the-block"
+        },
+        {
+            "type": "java",
+            "name": "TestRunner",
+            "request": "launch",
+            "mainClass": "main.TestRunner",
+            "projectName": "beat-the-block"
+        },
+        {
+            "type": "java",
+            "name": "Main",
+            "request": "launch",
+            "mainClass": "main.Main",
+            "projectName": "beat-the-block"
+        },
+        {
+            "type": "java",
+            "name": "TestRunner",
+            "request": "launch",
+            "mainClass": "TestRunner",
+            "projectName": "beat-the-block"
+        },
+        {
+            "type": "java",
             "name": "Run Beat The Block",
             "request": "launch",
             "mainClass": "src.main.Main"

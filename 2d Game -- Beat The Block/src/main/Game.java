@@ -1,34 +1,68 @@
-package src.main;
+package main;
 
 import java.awt.Graphics;
 import java.awt.event.KeyEvent;
+import java.util.Objects;
 
-import src.entities.Player;
-import src.levels.Level;
+import entities.Player;
+import levels.Level;
+import utilz.SoundEffectPlayer;
+import utilz.SoundEffects;
 
 public class Game implements Runnable {
+    private enum VolumeSlider {
+        MUSIC, SFX
+    }
+
     private static final int UPS_SET = 100;
 
-    private final GameWindow gameWindow;
     private final GamePanel gamePanel;
     private final Player player;
     private final Level level;
     private final GameSettings settings = new GameSettings();
     private final GameMenuRenderer menuRenderer = new GameMenuRenderer();
     private final MusicPlayer musicPlayer;
+    private final SoundEffects soundEffects;
     private volatile GameMenuRenderer.Screen screen = GameMenuRenderer.Screen.TITLE;
     private GameSettings.Action pendingBinding;
-    private boolean draggingVolumeSlider;
+    private VolumeSlider draggingVolumeSlider;
 
     public Game() {
         player = new Player(150, 800);
         level = new Level(player);
         gamePanel = new GamePanel(this);
-        musicPlayer = new MusicPlayer(Game.class, "/Beat the block instrumental take one.wav",
+        musicPlayer = new MusicPlayer(Game.class, "/sounds/Beat the block instrumental take one.wav",
                 settings.getMusicVolume());
-        gameWindow = new GameWindow(gamePanel);
-        gamePanel.requestFocusInWindow();
-        startGameLoop();
+        soundEffects = new SoundEffectPlayer(settings.getSfxVolume());
+        player.setSoundEffects(soundEffects);
+        level.setSoundEffects(soundEffects);
+        launch(true, true);
+    }
+
+    Game(MusicPlayer musicPlayer, boolean createWindow, boolean startLoop) {
+        this(musicPlayer, SoundEffects.SILENT, createWindow, startLoop);
+    }
+
+    Game(MusicPlayer musicPlayer, SoundEffects soundEffects, boolean createWindow, boolean startLoop) {
+        player = new Player(150, 800);
+        level = new Level(player);
+        gamePanel = new GamePanel(this);
+        this.musicPlayer = musicPlayer;
+        this.soundEffects = Objects.requireNonNull(soundEffects);
+        this.soundEffects.setVolume(settings.getSfxVolume());
+        player.setSoundEffects(this.soundEffects);
+        level.setSoundEffects(this.soundEffects);
+        launch(createWindow, startLoop);
+    }
+
+    private void launch(boolean createWindow, boolean startLoop) {
+        if (createWindow) {
+            new GameWindow(gamePanel);
+            gamePanel.requestFocusInWindow();
+        }
+        if (startLoop) {
+            startGameLoop();
+        }
     }
 
     private void startGameLoop() {
@@ -38,14 +72,30 @@ public class Game implements Runnable {
     public void update() {
         if (screen == GameMenuRenderer.Screen.PLAYING) {
             level.update();
-        } else {
+            if (level.isGameOver()) {
+                screen = GameMenuRenderer.Screen.GAME_OVER;
+            } else if (level.isComplete()) {
+                screen = GameMenuRenderer.Screen.LEVEL_COMPLETE;
+            }
+        } else if (screen != GameMenuRenderer.Screen.LEVEL_COMPLETE
+                && screen != GameMenuRenderer.Screen.GAME_OVER) {
             player.updateGame();
         }
     }
 
     public void render(Graphics g) {
-        if (screen == GameMenuRenderer.Screen.PLAYING) {
+        if (screen == GameMenuRenderer.Screen.PLAYING
+                || screen == GameMenuRenderer.Screen.LEVEL_COMPLETE
+                || screen == GameMenuRenderer.Screen.GAME_OVER) {
             level.render(g);
+            menuRenderer.renderHud(g, gamePanel.getWidth(), gamePanel.getHeight(), level.getWave(), level.getScore());
+            if (screen == GameMenuRenderer.Screen.LEVEL_COMPLETE) {
+                menuRenderer.renderLevelComplete(g, gamePanel.getWidth(), gamePanel.getHeight(), level.getScore());
+            } else if (screen == GameMenuRenderer.Screen.GAME_OVER) {
+                menuRenderer.renderGameOver(g, gamePanel.getWidth(), gamePanel.getHeight(), level.getScore());
+            } else if (level.isFightAnnouncement()) {
+                menuRenderer.renderFightAnnouncement(g, gamePanel.getWidth(), gamePanel.getHeight(), level.getWave());
+            }
         } else {
             level.renderTitleScreen(g);
             menuRenderer.render(g, gamePanel.getWidth(), screen, settings, pendingBinding,
@@ -54,11 +104,28 @@ public class Game implements Runnable {
     }
 
     public void startGame() {
-        player.resetDirBooleans();
+        level.reset();
         screen = GameMenuRenderer.Screen.PLAYING;
     }
 
+    GameMenuRenderer.Screen getScreen() {
+        return screen;
+    }
+
+    Player getPlayer() {
+        return player;
+    }
+
     public void handleKeyPressed(int keyCode) {
+        if (screen == GameMenuRenderer.Screen.LEVEL_COMPLETE || screen == GameMenuRenderer.Screen.GAME_OVER) {
+            if (keyCode == KeyEvent.VK_ENTER) {
+                startGame();
+            } else if (keyCode == KeyEvent.VK_ESCAPE) {
+                screen = GameMenuRenderer.Screen.TITLE;
+            }
+            return;
+        }
+
         if (pendingBinding != null) {
             if (keyCode == KeyEvent.VK_ESCAPE) {
                 pendingBinding = null;
@@ -125,22 +192,31 @@ public class Game implements Runnable {
     }
 
     public void handleMousePressed(int x, int y) {
-        if (screen == GameMenuRenderer.Screen.SETTINGS && menuRenderer.isVolumeSliderAt(x, y)) {
-            draggingVolumeSlider = true;
-            updateVolumeFromMouse(x);
+        if (screen == GameMenuRenderer.Screen.SETTINGS) {
+            if (menuRenderer.isVolumeSliderAt(x, y)) {
+                draggingVolumeSlider = VolumeSlider.MUSIC;
+                updateVolumeFromMouse(x);
+            } else if (menuRenderer.isSfxVolumeSliderAt(x, y)) {
+                draggingVolumeSlider = VolumeSlider.SFX;
+                updateVolumeFromMouse(x);
+            }
         }
     }
 
     public void handleMouseDragged(int x) {
-        if (draggingVolumeSlider) {
+        if (draggingVolumeSlider != null) {
             updateVolumeFromMouse(x);
         }
     }
 
     public void handleMouseReleased() {
-        if (draggingVolumeSlider) {
-            draggingVolumeSlider = false;
-            settings.saveMusicVolume();
+        if (draggingVolumeSlider != null) {
+            if (draggingVolumeSlider == VolumeSlider.MUSIC) {
+                settings.saveMusicVolume();
+            } else {
+                settings.saveSfxVolume();
+            }
+            draggingVolumeSlider = null;
         }
     }
 
@@ -164,8 +240,14 @@ public class Game implements Runnable {
     }
 
     private void updateVolumeFromMouse(int x) {
-        settings.setMusicVolumePreview(menuRenderer.volumeAt(x));
-        musicPlayer.setVolume(settings.getMusicVolume());
+        int volume = menuRenderer.volumeAt(x);
+        if (draggingVolumeSlider == VolumeSlider.MUSIC) {
+            settings.setMusicVolumePreview(volume);
+            musicPlayer.setVolume(settings.getMusicVolume());
+        } else if (draggingVolumeSlider == VolumeSlider.SFX) {
+            settings.setSfxVolumePreview(volume);
+            soundEffects.setVolume(settings.getSfxVolume());
+        }
     }
 
     @Override

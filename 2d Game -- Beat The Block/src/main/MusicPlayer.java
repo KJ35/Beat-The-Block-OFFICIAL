@@ -1,4 +1,4 @@
-package src.main;
+package main;
 
 import java.io.IOException;
 import java.net.URL;
@@ -72,3 +72,4 @@ final class MusicPlayer {
         control.setValue(Math.max(min, Math.min(max, value)));
     }
 }
+

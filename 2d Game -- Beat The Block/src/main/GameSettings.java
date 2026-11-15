@@ -1,4 +1,4 @@
-package src.main;
+package main;
 
 import java.awt.event.KeyEvent;
 import java.util.prefs.BackingStoreException;
@@ -10,9 +10,11 @@ public final class GameSettings {
     }
 
     private static final int DEFAULT_MUSIC_VOLUME = 75;
+    private static final int DEFAULT_SFX_VOLUME = 75;
     private static final int DEFAULT_TARGET_FPS = 120;
     private final Preferences preferences = Preferences.userNodeForPackage(GameSettings.class);
     private volatile int musicVolume;
+    private volatile int sfxVolume;
     private volatile int targetFps;
     private volatile int leftKey;
     private volatile int rightKey;
@@ -21,6 +23,7 @@ public final class GameSettings {
 
     public GameSettings() {
         musicVolume = clamp(preferences.getInt("musicVolume", DEFAULT_MUSIC_VOLUME), 0, 100);
+        sfxVolume = clamp(preferences.getInt("sfxVolume", DEFAULT_SFX_VOLUME), 0, 100);
         targetFps = validTargetFps(preferences.getInt("targetFps", DEFAULT_TARGET_FPS))
                 ? preferences.getInt("targetFps", DEFAULT_TARGET_FPS)
                 : DEFAULT_TARGET_FPS;
@@ -34,11 +37,23 @@ public final class GameSettings {
         return musicVolume;
     }
 
+    public int getSfxVolume() {
+        return sfxVolume;
+    }
+
     public void setMusicVolumePreview(int musicVolume) {
         this.musicVolume = clamp(musicVolume, 0, 100);
     }
 
     public void saveMusicVolume() {
+        save();
+    }
+
+    public void setSfxVolumePreview(int sfxVolume) {
+        this.sfxVolume = clamp(sfxVolume, 0, 100);
+    }
+
+    public void saveSfxVolume() {
         save();
     }
 
@@ -133,6 +148,7 @@ public final class GameSettings {
 
     private void save() {
         preferences.putInt("musicVolume", musicVolume);
+        preferences.putInt("sfxVolume", sfxVolume);
         preferences.putInt("targetFps", targetFps);
         preferences.putInt("leftKey", leftKey);
         preferences.putInt("rightKey", rightKey);
@@ -146,3 +162,4 @@ public final class GameSettings {
         }
     }
 }
+

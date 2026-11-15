@@ -1,6 +1,4 @@
 {
-    "java.project.sourcePaths": [
-        "2d Game -- Beat The Block"
-    ],
-    "java.project.outputPath": "2d Game -- Beat The Block/out"
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.debug.settings.onBuildFailureProceed": true
 }

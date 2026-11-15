@@ -1,9 +1,9 @@
-package src.inputs;
+package inputs;
 
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
-import src.main.GamePanel;
+import main.GamePanel;
 
 public class KeyboardInputs implements KeyListener {
 

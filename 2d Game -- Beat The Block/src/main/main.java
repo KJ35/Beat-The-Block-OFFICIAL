@@ -1,4 +1,4 @@
-package src.main;
+package main;
 
 import javax.swing.SwingUtilities;
 
@@ -7,6 +7,11 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(Game::new);
+        launchGame(Game::new);
+    }
+
+    static void launchGame(Runnable launchAction) {
+        SwingUtilities.invokeLater(launchAction);
     }
 }
+

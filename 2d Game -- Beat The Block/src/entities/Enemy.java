@@ -1,14 +1,16 @@
-package src.entities;
+package entities;
 
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.util.Objects;
 
-import static src.utilz.Constants.EnemyAnimation.ATTACK_1;
-import static src.utilz.Constants.EnemyAnimation.IDLE;
-import static src.utilz.Constants.EnemyAnimation.RUNNING;
+import static utilz.Constants.EnemyAnimation.ATTACK_1;
+import static utilz.Constants.EnemyAnimation.IDLE;
+import static utilz.Constants.EnemyAnimation.RUNNING;
 
-import src.utilz.Constants.EnemyAnimation;
-import src.utilz.ImageLoader;
+import utilz.Constants.EnemyAnimation;
+import utilz.ImageLoader;
+import utilz.SoundEffects;
 
 public class Enemy extends Entity {
     private static final int FRAME_WIDTH = 32;
@@ -16,6 +18,7 @@ public class Enemy extends Entity {
     private static final int RENDER_SIZE = 128;
     private static final int ANIMATION_SPEED = 10;
     private static final int MOVEMENT_STEP = 1;
+    private static final double ENTRANCE_SPEED = 6;
 
     private final BufferedImage[][] animations = new BufferedImage[3][];
     private int animationIndex;
@@ -27,44 +30,88 @@ public class Enemy extends Entity {
     private boolean up;
     private boolean right;
     private boolean down;
-    private double previousHitTime;
+    private boolean entering;
+    private double entranceTargetX;
     private int health = 2;
+    private SoundEffects soundEffects = SoundEffects.SILENT;
+    private boolean attackHitResolved;
 
     public Enemy(double x, double y) {
         super(x, y);
         loadAnimations();
-        previousHitTime = currentTimeSeconds();
     }
 
     public void update() {
+        update(null);
+    }
+
+    public void update(Player player) {
+        if (entering) {
+            updateAnimationTick();
+            x -= ENTRANCE_SPEED;
+            if (x <= entranceTargetX) {
+                x = entranceTargetX;
+                entering = false;
+                left = false;
+                isMoving = false;
+                enemyAction = IDLE;
+                animationIndex = 0;
+                animationTick = 0;
+            }
+            return;
+        }
         updateAnimationTick();
         setAnimation();
         updatePos();
+        if (player != null) {
+            resolveAttack(player);
+        }
+    }
+
+    private void hitPlayer(Player player) {
+        if (player.getHealth() > 0) {
+            player.damaged();
+            soundEffects.playHit();
+        }
+    }
+
+    private void resolveAttack(Player player) {
+        if (!attackHitResolved && player.getHealth() > 0 && enemyAction == ATTACK_1
+                && animationIndex + 1 == EnemyAnimation.spriteAmount(ATTACK_1)) {
+            attackHitResolved = true;
+            hitPlayer(player);
+        }
+    }
+
+    public void beginEntrance(double startX, double targetX) {
+        x = startX;
+        entranceTargetX = targetX;
+        entering = true;
+        attacking = false;
+        attackHitResolved = false;
+        resetDirBooleans();
+        left = true;
+        isMoving = true;
+        enemyAction = RUNNING;
+        animationIndex = 0;
+        animationTick = 0;
+    }
+
+    public boolean isEntering() {
+        return entering;
     }
 
     public void render(Graphics g, Player player) {
         drawSprite(g, animations[enemyAction][animationIndex], RENDER_SIZE, RENDER_SIZE,
                 getX() <= player.getX());
+    }
 
-        if (enemyAction == ATTACK_1 && animationIndex + 1 == EnemyAnimation.spriteAmount(ATTACK_1)) {
-            double currentTime = currentTimeSeconds();
-            if (currentTime - previousHitTime > 0.5) {
-                previousHitTime = currentTime;
-                hitPlayer(player);
-            }
+    public boolean damaged() {
+        if (health <= 0) {
+            return false;
         }
-    }
-
-    private double currentTimeSeconds() {
-        return System.currentTimeMillis() / 1000.0;
-    }
-
-    private void hitPlayer(Player player) {
-        player.damaged();
-    }
-
-    public void damaged() {
-        this.health--;
+        health--;
+        return true;
     }
 
     private void loadAnimations() {
@@ -114,7 +161,15 @@ public class Enemy extends Entity {
     }
 
     public void setAttacking(boolean attacking) {
+        if (attacking && !this.attacking) {
+            soundEffects.playPunch();
+            attackHitResolved = false;
+        }
         this.attacking = attacking;
+    }
+
+    public void setSoundEffects(SoundEffects soundEffects) {
+        this.soundEffects = Objects.requireNonNull(soundEffects);
     }
 
     public void resetDirBooleans() {
@@ -160,3 +215,4 @@ public class Enemy extends Entity {
         return this.health;
     }
 }
+

@@ -1,4 +1,4 @@
-package src.utilz;
+package utilz;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -42,3 +42,4 @@ public final class ImageLoader {
         return frames;
     }
 }
+

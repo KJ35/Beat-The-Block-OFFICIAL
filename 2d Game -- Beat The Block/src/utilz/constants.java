@@ -1,4 +1,4 @@
-package src.utilz;
+package utilz;
 
 public final class Constants {
     private Constants() {
@@ -57,3 +57,4 @@ public final class Constants {
         }
     }
 }
+

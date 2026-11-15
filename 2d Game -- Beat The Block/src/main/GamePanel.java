@@ -1,11 +1,11 @@
-package src.main;
+package main;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
 import javax.swing.JPanel;
 
-import src.inputs.KeyboardInputs;
-import src.inputs.MouseInputs;
+import inputs.KeyboardInputs;
+import inputs.MouseInputs;
 
 public class GamePanel extends JPanel {
     private static final int PANEL_WIDTH = 2000;
